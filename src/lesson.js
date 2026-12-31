@@ -48,11 +48,12 @@ const titled = (name, cls = '') => {
   )
 }
 const READ = {
-  amps: (b, id) => amps(b.q[id].i),
+  amps: (b, id, fine) => amps(b.q[id].i, fine),
   volts: (b, id) => volts(b.q[id].v),
   watts: (b, id) => watts(b.q[id].p),
 }
-const readsOf = (list) => list.map((r) => ({ label: r.label, lead: r.lead, fn: (b) => READ[r.show](b, r.part) }))
+const readsOf = (list, fine) =>
+  list.map((r) => ({ label: r.label, lead: r.lead, fn: (b) => READ[r.show](b, r.part, fine) }))
 const controlsOf = (list) => (list || []).map((c) => (c.unit === 'Ω' ? { list: E12LIST, ...c } : c))
 
 /* One function per kind of block. Each gets the block and `page`, and returns an element. */
@@ -90,7 +91,8 @@ const BLOCKS = {
       view: b.view,
       speed: b.speed,
       controls: controlsOf(b.controls),
-      reads: b.reads && readsOf(b.reads),
+      reads: b.reads && readsOf(b.reads, b.fine),
+      fine: b.fine,
       onframe: (x) => {
         watchers.forEach((f) => f(x))
         scope?.draw()

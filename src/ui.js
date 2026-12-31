@@ -161,6 +161,8 @@ function liveCircuit(cfg) {
     label: cfg.label || cfg.title,
     speed: cfg.speed,
     showV: cfg.showV,
+    showI: cfg.noSwitch ? undefined : (cfg.showI ?? true),
+    fine: cfg.fine,
     onflip: () => e.sync?.(),
     onframe: (b) => {
       ;(cfg.reads || []).forEach((r, i) => {
@@ -192,7 +194,15 @@ function liveCircuit(cfg) {
       vb.setAttribute('aria-pressed', b.showV)
       b.paint(0)
     }
-    tools.append(vb)
+    const ib = el(
+      `<button class="btn" type="button" aria-pressed="${b.showI}" style="font-weight:400">${tx('Show current')}</button>`,
+    )
+    ib.onclick = () => {
+      b.showI = !b.showI
+      ib.setAttribute('aria-pressed', b.showI)
+      b.paint(0)
+    }
+    tools.append(vb, ib)
   }
   e.board = b
   e.sliders = sliders

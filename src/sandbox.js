@@ -1,6 +1,6 @@
 import { DEFAULTS, LEDC, PARTNAME, PIN, PINNAME, icon, partSvg } from './parts.js'
 import { $, $$, E12LIST, clone, el, esc, store, toast, valueSlider, viewSwitch } from './ui.js'
-import { Board, G, amps, geometry, pathOf, pinsAt, volts, watts } from './board.js'
+import { Board, G, amps, geometry, pathOf, pinsAt, useArrows, volts, watts } from './board.js'
 import { EXAMPLES, GROUPS } from './content.js'
 import { GATE, fmt } from './sim.js'
 import { tx } from './i18n.js'
@@ -90,7 +90,7 @@ function sandboxPage(main, arg) {
         .join('')}
       <button class="btn icon" type="button" id="undo" aria-label="${tx('Undo (Ctrl Z)')}" title="${tx('Undo (Ctrl Z)')}">${icon('undo')}</button><button class="btn icon" type="button" id="redo" aria-label="${tx('Redo (Ctrl Y)')}" title="${tx('Redo (Ctrl Y)')}">${icon('redo')}</button></div>
     <div class="grp"><button class="btn main" type="button" id="run" style="min-width:112px"></button><label class="sr" for="speed">${tx('Simulation speed')}</label><select class="field" id="speed">${SPEEDS.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select></div>
-    <div class="grp" id="sbView"><button class="btn" type="button" id="volt" aria-pressed="false" aria-label="${tx('Show voltage')}" title="${tx('Show voltage')}"><b aria-hidden="true">${tx('Volts')}</b></button><button class="btn icon" type="button" id="scopeB" aria-pressed="true" aria-label="${tx('Oscilloscope')}" title="${tx('Oscilloscope')}">${icon('scope')}</button><button class="btn" type="button" id="files">${icon('folder')}${tx('Circuits')}</button></div>
+    <div class="grp" id="sbView"><button class="btn" type="button" id="volt" aria-pressed="false" aria-label="${tx('Show voltage')}" title="${tx('Show voltage')}"><b aria-hidden="true">${tx('Volts')}</b></button><button class="btn" type="button" id="amp" aria-pressed="${useArrows()}" aria-label="${tx('Show current')}" title="${tx('Show current')}"><b aria-hidden="true">${tx('Amps')}</b></button><button class="btn icon" type="button" id="scopeB" aria-pressed="true" aria-label="${tx('Oscilloscope')}" title="${tx('Oscilloscope')}">${icon('scope')}</button><button class="btn" type="button" id="files">${icon('folder')}${tx('Circuits')}</button></div>
   </div>
   <div class="sb-stage"><div class="sb-draw" id="draw"><label class="sr" for="pq">${tx('Search parts')}</label><input class="field" id="pq" type="search" placeholder="${tx('Search parts')}" autocomplete="off"><div id="bins"></div></div>
   <div class="sb-mid"><div class="sb-warn" id="warn" role="status" aria-live="polite"></div><div class="sb-can" id="can"><div class="zoom"><button class="btn icon" type="button" id="zo" aria-label="${tx('Zoom out')}">${icon('minus')}</button><button class="btn icon" type="button" id="zi" aria-label="${tx('Zoom in')}">${icon('plus')}</button><button class="btn icon" type="button" id="zf" aria-label="${tx('Fit the circuit in the window')}">${icon('fit')}</button></div></div>
@@ -146,6 +146,7 @@ function sandboxPage(main, arg) {
       speed,
       probes,
       showV: $('#volt').getAttribute('aria-pressed') === 'true',
+      showI: $('#amp').getAttribute('aria-pressed') === 'true',
       overlay,
       onframe: frame,
     })
@@ -1010,6 +1011,12 @@ function sandboxPage(main, arg) {
   $('#volt').onclick = (e) => {
     b.showV = !b.showV
     e.currentTarget.setAttribute('aria-pressed', b.showV)
+    b.paint(0)
+  }
+
+  $('#amp').onclick = (e) => {
+    b.showI = !(b.showI ?? useArrows())
+    e.currentTarget.setAttribute('aria-pressed', b.showI)
     b.paint(0)
   }
 

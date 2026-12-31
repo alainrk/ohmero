@@ -150,3 +150,15 @@ it.concurrent('reduced motion shows arrows and numbers, not dots', async () => {
   ).toBe(0)
   await p.context().close()
 })
+
+it.concurrent('the current numbers show on every branch and can be hidden', async () => {
+  const p = await open('lesson-parallel')
+  const live = p.locator('.live').first()
+  const numbers = () => live.locator('.arr-t').allTextContents()
+  await see(p, '.live .lead dd', '13.5 mA')
+  expect((await numbers()).sort()).toEqual(['13.5 mA', '13.5 mA', '4.5 mA', '4.5 mA', '4.5 mA', '9.0 mA'].sort())
+  await live.getByRole('button', { name: 'Show current' }).click()
+  expect(await numbers()).toEqual([])
+  expect(p.errors).toEqual([])
+  await p.context().close()
+})

@@ -234,6 +234,7 @@ export default {
       { p: 'Here the same two resistors sit side by side. Each has its own path from plus to minus.' },
       {
         live: 'parallel',
+        fine: true,
         controls: [OHMS('R1', 'Left resistor', 100, 1e4), OHMS('R2', 'Right resistor', 100, 1e4)],
         reads: [I('B', 'From the battery', 1), I('R1', 'Left'), I('R2', 'Right')],
       },

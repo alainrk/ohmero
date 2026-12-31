@@ -145,8 +145,10 @@ const pathOf = (p, curve) => {
   return 'M' + p.map((q) => q.join(' ')).join('L')
 }
 const volts = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace('-', '−') + ' V'
-const amps = (i) => {
+/* fine keeps one decimal up to 100 mA, for lessons where the learner adds the currents up */
+const amps = (i, fine) => {
   i = Math.abs(i)
+  if (fine && i >= 0.00995 && i < 0.09995) return (i * 1e3).toFixed(1).replace(/\.0$/, '') + ' mA'
   return i < 5e-7
     ? '0 mA'
     : i < 1e-3
@@ -201,6 +203,9 @@ class Board {
     this.running = true
     this.speed = opt.speed || 1
     this.showV = !!opt.showV
+    /* Not set: current numbers come with the arrows only */
+    this.showI = opt.showI
+    this.fine = opt.fine
     this.labels = opt.labels !== false
     this.q = {}
     this.phase = new Map()
@@ -526,7 +531,7 @@ class Board {
   voltSpots() {
     const g = this.g,
       out = [],
-      busy = [...this.svg.querySelectorAll('.lbl,.pr-tag')].map((t) => {
+      busy = [...this.svg.querySelectorAll('.lbl,.arr-t,.pr-tag')].map((t) => {
         const r = t.getBBox(),
           m = t.closest('.probe')?.transform.baseVal[0]?.matrix || { e: 0, f: 0 }
         return [r.x + r.width / 2 + m.e, r.y + r.height / 2 + m.f, r.width / 2]
@@ -564,6 +569,17 @@ class Board {
     }
     return -1
   }
+  /* The wires beside an upright resistor are too short for a number, so it goes under the value */
+  branchCurrents() {
+    return this.doc.parts
+      .map((p) => {
+        const [x, y, r = 0] = this.pos(p),
+          i = this.q[p.id]?.i || 0
+        if (!['resistor', 'ldr'].includes(p.type) || r % 180 === 0 || i < 2e-6) return ''
+        return `<text class="arr-t" x="${x + 30}" y="${y + 24}">${amps(i, this.fine)}</text>`
+      })
+      .join('')
+  }
   paint(dt) {
     if (!this.g) return
     const g = this.g,
@@ -593,6 +609,11 @@ class Board {
     /* voltage colours always come with a number */
     const vs = this.svg.querySelector('.vs')
     const key = this.showV + '|' + arrows
+    /* The voltage numbers keep clear of the current ones, so place them again when those come or go */
+    if (this.spotsI !== (this.showI ?? arrows)) {
+      this.spotsI = this.showI ?? arrows
+      this.spots = null
+    }
     if (this.showV) {
       const V = [...sim.x].slice(0, sim.n),
         hi = Math.max(...V, 1),
@@ -616,11 +637,12 @@ class Board {
     }
     this.vKey = key
     const ar = this.svg.querySelector('.arrows')
-    if (arrows) {
+    const showI = this.showI ?? arrows
+    if (arrows || showI) {
       const best = {}
       /* A wire that others join in the middle carries more than one current, so each gets its own arrow */
       for (const e of g.edges) {
-        const k = e.wi + '|' + amps(e.i)
+        const k = e.wi + '|' + amps(e.i, this.fine)
         if (e.wi >= 0 && (!best[k] || e.len > best[k].len)) best[k] = e
       }
       ar.innerHTML = Object.values(best)
@@ -637,9 +659,17 @@ class Board {
           }
           if (e.i < 0) t += Math.PI
           const vert = Math.abs(b[0] - a[0]) < Math.abs(b[1] - a[1])
-          return `<path class="arr" d="M-9 -8L9 0L-9 8Z" transform="translate(${x} ${y}) rotate(${(t * 180) / Math.PI})"/>${e.len > 50 || e.curve ? `<text class="arr-t" x="${x + (vert ? 14 : 0)}" y="${y + (vert ? 5 : -13)}" text-anchor="${vert ? 'start' : 'middle'}">${amps(e.i)}</text>` : ''}`
+          const head = arrows
+            ? `<path class="arr" d="M-9 -8L9 0L-9 8Z" transform="translate(${x} ${y}) rotate(${(t * 180) / Math.PI})"/>`
+            : ''
+          const text =
+            showI && (e.len > 50 || e.curve)
+              ? `<text class="arr-t" x="${x + (vert ? 14 : 0)}" y="${y + (vert ? 5 : -13)}" text-anchor="${vert ? 'start' : 'middle'}">${amps(e.i, this.fine)}</text>`
+              : ''
+          return head + text
         })
         .join('')
+      if (showI && this.labels) ar.innerHTML += this.branchCurrents()
     } else if (ar.firstChild) ar.innerHTML = ''
     this.opt.onframe?.(this)
   }
@@ -681,4 +711,19 @@ requestAnimationFrame(function loop(now) {
   requestAnimationFrame(loop)
 })
 
-export { G, colourWires, pinsAt, motion, flowMode, setFlow, geometry, pathOf, volts, amps, watts, stepPlan, Board }
+export {
+  G,
+  colourWires,
+  pinsAt,
+  motion,
+  flowMode,
+  setFlow,
+  useArrows,
+  geometry,
+  pathOf,
+  volts,
+  amps,
+  watts,
+  stepPlan,
+  Board,
+}
