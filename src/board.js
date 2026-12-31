@@ -618,7 +618,11 @@ class Board {
     const ar = this.svg.querySelector('.arrows')
     if (arrows) {
       const best = {}
-      for (const e of g.edges) if (e.wi >= 0 && (!best[e.wi] || e.len > best[e.wi].len)) best[e.wi] = e
+      /* A wire that others join in the middle carries more than one current, so each gets its own arrow */
+      for (const e of g.edges) {
+        const k = e.wi + '|' + amps(e.i)
+        if (e.wi >= 0 && (!best[k] || e.len > best[k].len)) best[k] = e
+      }
       ar.innerHTML = Object.values(best)
         .filter((e) => Math.abs(e.i) > 2e-6 && !this.wires[e.wi].strip)
         .map((e) => {
